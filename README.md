@@ -1,95 +1,42 @@
-# ThreeSteer
+# A* + RVO2-3D 避障寻路 Demo (rvo-astar-3d)
 
-<p align="center">
-  <img src="https://github.com/erosmarcon/three-steer/blob/master/images/screenshots/ThreeSteer-shot-1.png"/>
-</p>
+四个角落的彩色球体随机生成角色，每个角色随机选择一个对角球体作为目标。
 
+- **A\*** 在红色障碍物周围规划网格路径
+- **RVO2-3D (ORCA)** 处理角色之间以及角色与障碍物之间的局部避让，基于[官方 RVO2-3D C++ 库](https://gamma.cs.unc.edu/RVO2/)的精确 JS 移植
+- 点击拖拽障碍物即可移动，路径实时重新计算
 
-## What is
-A basic steering behaviors library based on THREE.js.
-The term 'Steering Behaviors' refers to a set of common AI movement algorithms and was coined by [Craig Reynolds](https://en.wikipedia.org/wiki/Craig_Reynolds_(computer_graphics)) in a [paper](http://www.red3d.com/cwr/papers/1999/gdc99steer.html) published in 1999.
+## 运行
 
+直接用浏览器打开 `examples/animated/SpawnAndArriveAStar.html`，或用任意 HTTP 服务器托管项目根目录。
 
-## How to setup
+## 文件结构
 
-Include THREE.js library and ThreeSteer:
+```
+rvo-astar-3d/
+├── libs/                         three.min.js, dat.gui.min.js, stats.min.js
+├── js/
+│   ├── ThreeSteer.js             Entity/SteeringEntity 封装（继承自 THREE.Group）
+│   └── threejs/
+│       ├── controls/OrbitControls.js
+│       └── sea3d/                SEA3D 模型加载器 + LZMA 解码器
+├── examples/
+│   ├── css/                      gui.css, main.css
+│   └── animated/
+│       ├── SpawnAndArriveAStar.html   ← 演示页面
+│       └── models/               3 个角色模型 + 4 个动画片段 (.tjs.sea)
+└── README.md
+```
 
-    <script src="libs/three.min.js"></script>
-    <script src="js/ThreeSteer.js"></script>
+## 工作原理
 
+**RVO2-3D 模拟** 以 60 Hz 运行（`timeStep = 1/60`）。每步：
 
-Create a basic 3D scene:
+1. 为每个 agent 计算指向下一个 A\* 路点的期望速度
+2. `doStep()` — ORCA 线性规划将所有碰撞约束解析为新的速度
+3. Agent 位置 += 速度 × timeStep
+4. 3D 实体位置直接同步（无需插值）
 
-    <script>
-        var container;
-        var camera;
-        var scene, renderer;
+**A\* 寻路** 在 10000×10000 的世界中使用 100×100 的均匀网格。静态障碍物（红色方块）按 agent 半径膨胀后标记为不可通行。路径通过视线射线步进进行简化。
 
-        function init(element){
-            container= document.getElementById(element);
-            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 20000);
-            scene = new THREE.Scene();
-            renderer = new THREE.WebGLRenderer();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            container.appendChild(renderer.domElement);
-            camera.position.set(0, 3000, 3000;
-            camera.lookAt(new THREE.Vector3(0,0,0))
-            animate();
-        }
-
-        function animate(){
-            requestAnimationFrame(animate);
-            renderer.render(scene, camera);
-        }
-    </script>
-
-    <body onload="init('container')">
-        <div id="container"></div>
-    </body>
-
-## How to use
-
-Simply instantiate some Steering Entities and add them to the scene.
-SteeringEntity is only an empty container with the motion logic, you need to pass a visible Object3D to the constructor to see it in action:
-
-
-    var geometry = new THREE.BoxGeometry( 100, 200, 50 );
-    var material = new THREE.MeshBasicMaterial( { color: 0xFFFFFF, wireframe: true } );
-    var mesh = new THREE.Mesh(geometry, material);
-
-    entity = new SteeringEntity(mesh);
-    scene.add(entity);
-
-
-Call the behavior/s and the update method inside main render/animation loop. Eg:
-
-    function animate(){
-        requestAnimationFrame(animate);
-        entity.seek(point);
-        entity.lookWhereGoing(true);
-        entity.update();
-        renderer.render(scene, camera);
-    }
-
-Supported Behaviors are:
-
-* Seek
-* Flee
-* Arrive
-* Pursue
-* Evade
-* Interpose
-* Wander
-* Collision Avoidance
-* Follow Path
-* Follow Leader
-* Queue
-* Cohesion, separation and alignment (Flocking)
-
-
-Currently the library only moves objects in the x/z direction.
-
-
-## Examples
-
-[Let's see action!](http://www.uxvision.it/projects/ThreeSteer/examples/index.html)
+**GUI**（dat.GUI）可调节：最大速度、到达阈值、生成间隔、agent 半径、RVO 参数（感知距离、最大邻居数、时间范围）、障碍物数量和大小，以及调试可视化开关。
