@@ -10,6 +10,10 @@
 
 直接用浏览器打开 `examples/animated/SpawnAndArriveAStar.html`，或用任意 HTTP 服务器托管项目根目录。
 
+## 来源
+
+本项目基于 [erosmarcon/three-steer](https://github.com/erosmarcon/three-steer) 改造而来，在原有 ThreeSteer.js 框架的基础上集成了 A\* 寻路与 RVO2-3D 避障。感谢原作者的优秀工作。
+
 ## 文件结构
 
 ```
